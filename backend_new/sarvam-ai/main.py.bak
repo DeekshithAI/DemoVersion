@@ -1,0 +1,63 @@
+from fastapi import FastAPI, Form
+from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+import os
+from sarvamai.client import client as sarvamai_client
+from fastapi.responses import JSONResponse
+# Try to load optional transliteration library dynamically. If not available,
+# provide a fallback that returns original text (so backend still works).
+try:
+    import importlib
+    _sanscript_mod = importlib.import_module('indic_transliteration.sanscript')
+    sanscript = _sanscript_mod.sanscript
+    transliterate = _sanscript_mod.transliterate
+except Exception:
+    # Fallback definitions
+    class sanscript:
+        ITRANS = 'itrans'
+        KANNADA = 'kannada'
+
+    def transliterate(text, _from, _to):
+        return text
+
+app = FastAPI()
+
+# Enable CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods
+    allow_headers=["*"],  # Allows all headers
+)
+
+# Load environment variables
+load_dotenv()
+sarvam_api_key = os.getenv("SARVAM_API_KEY")
+client = sarvamai_client(api_key=sarvam_api_key)
+
+@app.post("/llm")
+async def generate_response(prompt: str = Form(...), lang: str = Form(...)):
+    try:
+        # Generate response using SarvamAI
+        response = client.chat.completions.create(
+            model="gemini-pro",  # or your preferred model
+            messages=[{"role": "user", "content": prompt}]
+        )
+        
+        ai_response = response.choices[0].message.content
+
+        # If Kannada is requested, transliterate the response
+        if lang == "kn":
+            ai_response = transliterate(ai_response, sanscript.ITRANS, sanscript.KANNADA)
+        
+        return JSONResponse(content={"response": ai_response})
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content={"error": str(e)}
+        )
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
