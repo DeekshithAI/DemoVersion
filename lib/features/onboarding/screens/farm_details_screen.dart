@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:final_version/features/settings/services/farmer_service.dart';
+import 'package:final_version/features/settings/services/farmer_api_service.dart';
 import 'package:final_version/core/theme/app_colors.dart';
 import 'package:final_version/core/theme/app_text_styles.dart';
 import 'package:final_version/l10n/app_localizations.dart';
@@ -17,6 +19,8 @@ class _FarmDetailsScreenState extends State<FarmDetailsScreen> {
   final _landAreaController = TextEditingController();
   final _noCropsController = TextEditingController();
   final _locationController = TextEditingController();
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
   String? _selectedCropType;
   DateTime? _expectedYieldDate;
 
@@ -27,11 +31,39 @@ class _FarmDetailsScreenState extends State<FarmDetailsScreen> {
     _landAreaController.dispose();
     _noCropsController.dispose();
     _locationController.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
   Future<void> _saveFarmDetails() async {
     if (_formKey.currentState!.validate()) {
+      final name = _nameController.text.trim();
+      final phone = _phoneController.text.trim();
+
+      // Create or fetch farmer from backend
+      try {
+        final api = FarmerApiService();
+        final res = await api.createFarmer(
+          name: name,
+          phone: phone.isEmpty ? null : phone,
+        );
+        final farmerId = res['id'] as int;
+        // Persist farmer info locally
+        await FarmerService.setFarmerData(
+          farmerId: farmerId,
+          name: name,
+          phone: phone,
+        );
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to save farmer: ${e.toString()}')),
+          );
+        }
+        return;
+      }
+
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('landArea', _landAreaController.text);
       await prefs.setString('cropType', _selectedCropType ?? '');
@@ -41,6 +73,10 @@ class _FarmDetailsScreenState extends State<FarmDetailsScreen> {
         _expectedYieldDate?.toIso8601String() ?? '',
       );
       await prefs.setString('location', _locationController.text);
+
+      // Also persist name/phone locally for profile display
+      await prefs.setString('userName', _nameController.text.trim());
+      await prefs.setString('phone', _phoneController.text.trim());
 
       if (mounted) {
         Navigator.pushNamed(context, '/crop-selection');
@@ -91,6 +127,37 @@ class _FarmDetailsScreenState extends State<FarmDetailsScreen> {
                   children: [
                     Text(l10n.farmIntro, style: AppTextStyles.h3),
                     const SizedBox(height: 24),
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: InputDecoration(
+                        labelText: 'Farmer Name',
+                        prefixIcon: const Icon(
+                          Icons.person,
+                          color: AppColors.colorPrimary,
+                        ),
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your name';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: 'Phone Number',
+                        prefixIcon: const Icon(
+                          Icons.phone,
+                          color: AppColors.colorPrimary,
+                        ),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _landAreaController,
                       keyboardType: TextInputType.number,

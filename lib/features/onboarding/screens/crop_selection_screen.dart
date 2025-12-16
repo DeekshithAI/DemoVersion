@@ -21,6 +21,7 @@ class _CropSelectionScreenState extends State<CropSelectionScreen> {
     {'key': 'banana', 'emoji': '🍌'},
   ];
 
+
   Future<void> _continueToDashboard() async {
     if (_selectedCrops.isEmpty) {
       final l10n = AppLocalizations.of(context)!;

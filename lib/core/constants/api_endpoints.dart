@@ -1,15 +1,31 @@
 class ApiEndpoints {
-  /// CHANGE THIS to your PC IP + FastAPI port.
-  static const String serverIP = '10.94.30.58';
-  static const String serverPort = '2004';
+  /// Backend API Configuration
+  static const String serverIP = '10.94.30.58'; // Updated IP
+  static const String backendPort = '8000'; // Single unified backend
 
   static String get baseUrl {
-    // Android physical device OR emulator -> use host IP directly
-    return 'http://$serverIP:$serverPort';
+    return 'http://$serverIP:$backendPort';
   }
 
-  // Endpoints
-  static const String predict = '/predict';
+  static String get chatbotUrl {
+    return 'http://$serverIP:$backendPort';
+  }
+
+  // ML/Analysis Endpoints
+  static const String topviewAnalyze = '/topview/analyze';
+  static const String sideviewAnalyze = '/sideview/analyze';
+  static const String sideviewAnalyzeVideo = '/sideview/analyze-video';
+
+  // ML prediction endpoint (image analyze)
+  static const String predict = '/sideview/analyze';
+
+  // Chat Endpoints
+  static const String chatLLM = '/chat/llm';
   static const String chatHistory = '/chat/history';
+
+  // Expert Endpoints
   static const String expertTicket = '/expert/ticket';
+
+  // Health Check
+  static const String health = '/health';
 }

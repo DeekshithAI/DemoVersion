@@ -6,6 +6,7 @@ import 'package:final_version/core/theme/app_text_styles.dart';
 import 'package:final_version/core/providers/language_provider.dart';
 import 'package:final_version/shared/widgets/custom_button.dart';
 import 'package:final_version/l10n/app_localizations.dart';
+import 'package:final_version/features/settings/services/farmer_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,6 +19,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _name = '';
   String _email = '';
   String _phone = '';
+  int? _farmerId;
   bool _notificationsEnabled = true;
   bool _hasLoadedSettings = false;
 
@@ -33,8 +35,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadSettings() async {
     final l10n = AppLocalizations.of(context)!;
     final prefs = await SharedPreferences.getInstance();
+
+    // Load Farmer ID
+    final farmerId = await FarmerService.getFarmerId();
+
     if (!mounted) return;
     setState(() {
+      _farmerId = farmerId;
       _name = prefs.getString('userName') ?? l10n.defaultUserName;
       _email = prefs.getString('email') ?? l10n.defaultEmail;
       _phone = prefs.getString('phone') ?? l10n.notSet;
@@ -86,6 +93,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _editFarmerId() async {
+    final controller = TextEditingController(text: _farmerId?.toString() ?? '');
+
+    final newId = await showDialog<int>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Edit Farmer ID'),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Farmer ID',
+              hintText: 'Enter your Farmer ID',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                final id = int.tryParse(controller.text);
+                if (id != null && id > 0) {
+                  Navigator.pop(context, id);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please enter a valid Farmer ID'),
+                      backgroundColor: AppColors.danger,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (newId != null) {
+      await FarmerService.setFarmerId(newId);
+      setState(() {
+        _farmerId = newId;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Farmer ID updated successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    }
+  }
+
   Widget _buildSection(String title, List<Widget> children) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -115,6 +184,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 4),
           Text(value, style: AppTextStyles.bodyLarge),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEditableField(
+    String label,
+    String value,
+    IconData icon,
+    VoidCallback onTap,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AppTextStyles.caption),
+                  const SizedBox(height: 4),
+                  Text(value, style: AppTextStyles.bodyLarge),
+                ],
+              ),
+            ),
+            Icon(icon, color: AppColors.colorPrimary, size: 20),
+          ],
+        ),
       ),
     );
   }
@@ -208,6 +306,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           _buildSection(l10n.profile, [
+            _buildEditableField(
+              'Farmer ID',
+              _farmerId?.toString() ?? 'Not Set',
+              Icons.edit,
+              _editFarmerId,
+            ),
+            const Divider(height: 24),
             _buildReadOnlyField(l10n.name, _name),
             _buildReadOnlyField(l10n.email, _email),
             _buildReadOnlyField(l10n.phone, _phone),

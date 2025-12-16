@@ -98,6 +98,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'color': AppColors.colorPrimary,
       },
       {
+        'icon': Icons.camera_alt,
+        'label': 'ML Capture',
+        'route': '/ml-capture',
+        'color': const Color(0xFF27AE60),
+      },
+      {
+        'icon': Icons.flight,
+        'label': 'Drone Survey',
+        'route': '/drone-home',
+        'color': const Color(0xFF3498DB),
+      },
+      {
         'icon': Icons.people,
         'label': l10n.expert,
         'route': '/expert-connect',

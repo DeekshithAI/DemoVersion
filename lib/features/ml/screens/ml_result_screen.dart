@@ -207,6 +207,9 @@ class _MlResultScreenState extends State<MlResultScreen> {
     final recommendations = _normalizeList(result['recommendations']);
     final fertilizers = _normalizeList(result['fertilizers']);
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    final donutSize = screenWidth < 360 ? 130.0 : 160.0;
+
     return Scaffold(
       backgroundColor: AppColors.colorBg,
       appBar: AppBar(
@@ -247,14 +250,15 @@ class _MlResultScreenState extends State<MlResultScreen> {
                   ),
                   child: const Icon(Icons.image, size: 64),
                 ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Center(
                 child: DonutChart(
                   score: score.clamp(0.0, 100.0),
-                  size: 160,
+                  size: donutSize,
                   isHealthy: isHealthy,
                 ),
               ),
+              const SizedBox(height: 20),
               const SizedBox(height: 24),
               _sectionTitle(l10n.partDetected),
               _infoCard(

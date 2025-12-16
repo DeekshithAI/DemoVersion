@@ -3,10 +3,9 @@ import 'package:http/http.dart' as http;
 import 'package:final_version/core/constants/api_endpoints.dart';
 
 class ExpertService {
-  static const String _defaultBaseUrl = 'http://10.20.170.58:2004';
   final String baseUrl;
 
-  ExpertService({this.baseUrl = _defaultBaseUrl});
+  ExpertService({String? baseUrl}) : baseUrl = baseUrl ?? ApiEndpoints.baseUrl;
 
   Future<Map<String, dynamic>> createTicket({
     required String userId,

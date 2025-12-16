@@ -4,19 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:final_version/core/theme/app_colors.dart';
 import 'package:final_version/core/theme/app_text_styles.dart';
-import 'package:final_version/features/ml/services/ml2_api_service.dart';
+import 'package:final_version/features/ml/services/topview_api_service.dart';
 import 'package:final_version/l10n/app_localizations.dart';
 import 'package:final_version/shared/widgets/custom_button.dart';
 
-class MlCaptureScreen extends StatefulWidget {
-  const MlCaptureScreen({super.key});
+class TopviewCaptureScreen extends StatefulWidget {
+  const TopviewCaptureScreen({super.key});
 
   @override
-  State<MlCaptureScreen> createState() => _MlCaptureScreenState();
+  State<TopviewCaptureScreen> createState() => _TopviewCaptureScreenState();
 }
 
-class _MlCaptureScreenState extends State<MlCaptureScreen> {
-  final _apiService = Ml2ApiService();
+class _TopviewCaptureScreenState extends State<TopviewCaptureScreen> {
+  final _apiService = TopviewApiService();
   final _imagePicker = ImagePicker();
   File? _selectedImage;
   bool _isAnalyzing = false;
@@ -30,7 +30,6 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
       if (args != null) {
         if (args is File) {
           _selectedImage = args;
-          // Start analysis after the current frame so UI is ready
           WidgetsBinding.instance.addPostFrameCallback((_) => _analyzeImage());
         } else if (args is Map && args['imageFile'] is File) {
           _selectedImage = args['imageFile'] as File;
@@ -51,7 +50,6 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
       setState(() {
         _selectedImage = File(image.path);
       });
-      _analyzeImage();
     }
   }
 
@@ -65,7 +63,6 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
       setState(() {
         _selectedImage = File(image.path);
       });
-      _analyzeImage();
     }
   }
 
@@ -77,10 +74,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
     });
 
     try {
-      final result = await _apiService.predict(_selectedImage!);
-
-      // Save to history if valid result (will skip if error)
-      await _apiService.saveAnalysis(result, imagePath: _selectedImage!.path);
+      final result = await _apiService.detectTrees(_selectedImage!);
 
       if (mounted) {
         setState(() {
@@ -89,7 +83,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
 
         Navigator.pushNamed(
           context,
-          '/ml-result',
+          '/topview-result',
           arguments: {'result': result, 'imageFile': _selectedImage},
         );
       }
@@ -119,7 +113,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
         backgroundColor: AppColors.colorPrimary,
         elevation: 0,
         title: Text(
-          l10n.captureCropImage,
+          l10n.topView,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 20,
@@ -136,7 +130,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
                 children: [
                   CircularProgressIndicator(color: AppColors.colorPrimary),
                   const SizedBox(height: 24),
-                  Text(l10n.analyzingCropImage, style: AppTextStyles.h3),
+                  Text('Detecting Trees...', style: AppTextStyles.h3),
                 ],
               ),
             )
@@ -148,19 +142,29 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
                   children: [
                     if (_selectedImage != null) ...[
                       Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: Image.file(
-                            _selectedImage!,
-                            fit: BoxFit.contain,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.colorPrimary,
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.file(
+                              _selectedImage!,
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 24),
                       CustomButton(
-                        text: l10n.analyzeThisImage,
+                        text: 'Detect Trees',
                         onPressed: _analyzeImage,
-                        icon: Icons.analytics,
+                        icon: Icons.search,
+                        backgroundColor: AppColors.colorPrimary,
                       ),
                       const SizedBox(height: 16),
                       OutlinedButton.icon(
@@ -170,7 +174,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
                           });
                         },
                         icon: const Icon(Icons.refresh),
-                        label: Text(l10n.chooseDifferentImage),
+                        label: Text('Choose Different Image'),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -188,20 +192,29 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              Icons.add_a_photo,
-                              size: 100,
-                              color: AppColors.iconGray,
+                            Container(
+                              padding: const EdgeInsets.all(32),
+                              decoration: BoxDecoration(
+                                color: AppColors.colorPrimary.withValues(
+                                  alpha: 0.1,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.crop_square_rounded,
+                                size: 80,
+                                color: AppColors.colorPrimary,
+                              ),
                             ),
                             const SizedBox(height: 24),
                             Text(
-                              l10n.captureOrUpload,
+                              'Upload Top-View Image',
                               style: AppTextStyles.h2,
                               textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 12),
                             Text(
-                              l10n.captureInstructions,
+                              'Take or select an aerial/top-view photo of your farm to detect trees',
                               style: AppTextStyles.bodyLarge.copyWith(
                                 color: AppColors.textSecondary,
                               ),
@@ -210,6 +223,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 24),
                       CustomButton(
                         text: l10n.takePhoto,
                         onPressed: _pickImageFromCamera,
@@ -219,7 +233,7 @@ class _MlCaptureScreenState extends State<MlCaptureScreen> {
                       OutlinedButton.icon(
                         onPressed: _pickImageFromGallery,
                         icon: const Icon(Icons.photo_library),
-                        label: Text(l10n.chooseFromGallery),
+                        label: const Text('Select from Gallery'),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(

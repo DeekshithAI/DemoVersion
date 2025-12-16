@@ -18,6 +18,7 @@ class MlHomeScreen extends StatefulWidget {
 class _MlHomeScreenState extends State<MlHomeScreen> {
   final _apiService = Ml2ApiService();
   final _picker = ImagePicker();
+  bool _isAnalyzing = false;
   bool _isBackendHealthy = false;
   bool _isCheckingHealth = true;
 
@@ -53,10 +54,40 @@ class _MlHomeScreenState extends State<MlHomeScreen> {
 
       if (pickedFile != null) {
         final imageFile = File(pickedFile.path);
-        if (mounted) {
-          // Navigate to the capture screen using the app's registered route
-          // Main routes use '/ml-capture' (dash) so use that here.
-          Navigator.pushNamed(context, '/ml-capture', arguments: imageFile);
+        final l10n = AppLocalizations.of(context)!;
+
+        if (!mounted) return;
+
+        setState(() => _isAnalyzing = true);
+
+        // show a simple modal progress
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) =>
+              const Center(child: CircularProgressIndicator()),
+        );
+
+        try {
+          final result = await _apiService.predict(imageFile);
+          if (mounted) {
+            Navigator.of(context).pop(); // close progress dialog
+            setState(() => _isAnalyzing = false);
+
+            Navigator.pushNamed(
+              context,
+              '/ml-result',
+              arguments: {'result': result, 'imageFile': imageFile},
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            Navigator.of(context).pop();
+            setState(() => _isAnalyzing = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('${l10n.analysisFailed}: $e')),
+            );
+          }
         }
       }
     } catch (e) {
@@ -162,18 +193,24 @@ class _MlHomeScreenState extends State<MlHomeScreen> {
                 ),
               ),
               const SizedBox(height: 40),
-              CustomButton(
-                text: l10n.takePhoto,
-                icon: Icons.camera_alt,
-                onPressed: () => _pickImage(ImageSource.camera),
-              ),
-              const SizedBox(height: 16),
-              CustomButton(
-                text: l10n.chooseFromGallery,
-                icon: Icons.photo_library,
-                backgroundColor: AppColors.colorAccent,
-                onPressed: () => _pickImage(ImageSource.gallery),
-              ),
+              if (_isAnalyzing) ...[
+                const SizedBox(height: 8),
+                Center(child: CircularProgressIndicator()),
+                const SizedBox(height: 16),
+              ] else ...[
+                CustomButton(
+                  text: l10n.takePhoto,
+                  icon: Icons.camera_alt,
+                  onPressed: () => _pickImage(ImageSource.camera),
+                ),
+                const SizedBox(height: 16),
+                CustomButton(
+                  text: l10n.chooseFromGallery,
+                  icon: Icons.photo_library,
+                  backgroundColor: AppColors.colorAccent,
+                  onPressed: () => _pickImage(ImageSource.gallery),
+                ),
+              ],
             ],
           ),
         ),

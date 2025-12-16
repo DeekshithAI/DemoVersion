@@ -5,6 +5,8 @@ import 'package:final_version/core/theme/app_colors.dart';
 import 'package:final_version/core/theme/app_text_styles.dart';
 import 'package:final_version/core/providers/language_provider.dart';
 import 'package:final_version/features/auth/services/google_auth_service.dart';
+import 'package:final_version/features/settings/services/backend_farmer_service.dart';
+import 'package:final_version/features/settings/services/farmer_service.dart';
 import 'package:final_version/l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -57,7 +59,12 @@ class _LoginScreenState extends State<LoginScreen>
       final userCredential = await _googleAuthService.signInWithGoogle();
 
       if (userCredential != null && mounted) {
-        Navigator.pushReplacementNamed(context, '/welcome');
+        // Auto-register farmer with backend
+        await _registerFarmerIfNeeded(userCredential.user);
+
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, '/welcome');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -75,10 +82,15 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _isLoading = true);
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+      final userCredential = await FirebaseAuth.instance
+          .signInWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          );
+
+      // Auto-register farmer with backend
+      await _registerFarmerIfNeeded(userCredential.user);
+
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/dashboard');
       }
@@ -88,6 +100,39 @@ class _LoginScreenState extends State<LoginScreen>
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  /// Auto-register farmer with backend if not already registered
+  ///
+  /// Checks if farmer_id is stored locally. If not, registers the user
+  /// with the backend and saves the farmer_id automatically.
+  Future<void> _registerFarmerIfNeeded(User? user) async {
+    if (user == null) return;
+
+    // Check if already registered
+    final farmerId = await FarmerService.getFarmerId();
+    if (farmerId != null) {
+      // Verify farmer exists in backend
+      final exists = await BackendFarmerService.farmerExists(
+        farmerId: farmerId,
+      );
+      if (exists) {
+        return; // Already registered
+      }
+    }
+
+    // Register new farmer with backend
+    try {
+      final name = user.displayName ?? user.email?.split('@')[0] ?? 'Farmer';
+      final phone = user.phoneNumber ?? '';
+
+      await BackendFarmerService.registerFarmer(name: name, phone: phone);
+
+      // Success - farmer_id is automatically saved by BackendFarmerService
+    } catch (e) {
+      // Silent fail - user can still use the app, will be prompted later
+      debugPrint('Failed to register farmer with backend: $e');
     }
   }
 

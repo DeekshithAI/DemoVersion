@@ -42,15 +42,10 @@ class CropAnalysisScreen extends StatelessWidget {
                       context: context,
                       title: l10n.topView,
                       icon: Icons.crop_square_rounded,
-                      subtitle: l10n.comingSoon,
-                      enabled: false,
+                      subtitle: 'Tree Detection',
+                      enabled: true,
                       onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.comingSoon),
-                            backgroundColor: AppColors.colorAccent,
-                          ),
-                        );
+                        Navigator.pushNamed(context, '/topview-capture');
                       },
                     ),
                     const SizedBox(height: 24),

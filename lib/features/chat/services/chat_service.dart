@@ -4,12 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:final_version/core/constants/api_endpoints.dart';
 
 class ChatService {
-  static const String _defaultBaseUrl = 'http://10.94.30.58:2004';
   final String baseUrl;
-  // Resolve local backend address - use actual PC IP for physical devices
-  String get _sarvamBaseUrl => 'http://10.94.30.58:8001';
+  String get _sarvamBaseUrl => ApiEndpoints.chatbotUrl;
 
-  ChatService({this.baseUrl = _defaultBaseUrl});
+  ChatService({String? baseUrl}) : baseUrl = baseUrl ?? ApiEndpoints.baseUrl;
 
   Future<Map<String, dynamic>> sendMessage({
     required String conversationId,
@@ -21,7 +19,7 @@ class ChatService {
       final currentLang = prefs.getString('language')?.toLowerCase() ?? 'en';
 
       final response = await http.post(
-        Uri.parse('$_sarvamBaseUrl/llm'),
+        Uri.parse('$_sarvamBaseUrl${ApiEndpoints.chatLLM}'),
         body: {'prompt': message, 'lang': currentLang},
       );
 
@@ -60,7 +58,7 @@ class ChatService {
     try {
       final response = await http
           .post(
-            Uri.parse('$_sarvamBaseUrl/llm'),
+            Uri.parse('$_sarvamBaseUrl${ApiEndpoints.chatLLM}'),
             headers: {'Content-Type': 'application/x-www-form-urlencoded'},
             body: {'prompt': message, 'lang': lang},
           )

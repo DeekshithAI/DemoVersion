@@ -7,17 +7,21 @@ After cloning the GitHub repo, here's exactly what your friend needs to do to ge
 ## 📋 Prerequisites (Install First)
 
 1. **Flutter SDK** (3.9.2+)
+
    - https://flutter.dev/docs/get-started/install
    - Verify: `flutter --version`
 
 2. **Python 3.8+**
+
    - https://www.python.org/downloads/
    - Verify: `python --version`
 
 3. **Git**
+
    - https://git-scm.com/
 
 4. **Android Emulator or Physical Device**
+
    - Android 7+ (API 24+)
 
 5. **Sarvam AI API Key**
@@ -29,12 +33,14 @@ After cloning the GitHub repo, here's exactly what your friend needs to do to ge
 ## 🚀 Setup Steps (Copy & Paste)
 
 ### Step 1: Clone the Repository
+
 ```bash
 git clone https://github.com/DeekshithAI/DemoVersion.git
 cd DemoVersion
 ```
 
 ### Step 2: Install Flutter Dependencies
+
 ```bash
 flutter pub get
 ```
@@ -59,11 +65,13 @@ pip install -r requirements.txt
 ### Step 4: Add Sarvam API Key
 
 Create a file named `.env` in `backend_new/sarvam-ai/` with:
+
 ```
 SARVAM_API_KEY=your_actual_api_key_here
 ```
 
 **Example:**
+
 ```
 SARVAM_API_KEY=sk_abc123xyz789
 ```
@@ -73,11 +81,13 @@ SARVAM_API_KEY=sk_abc123xyz789
 ### Step 5: Start Backend
 
 Still in the same terminal, run:
+
 ```bash
 uvicorn main:app --host 0.0.0.0 --port 8001 --reload
 ```
 
 You should see:
+
 ```
 INFO:     Uvicorn running on http://0.0.0.0:8001
 INFO:SARVAM_API_KEY found in environment
@@ -89,6 +99,7 @@ INFO:     Initialized Sarvam/OpenAI client
 ### Step 6: Start Flutter App
 
 Open a **new terminal** in the project root and run:
+
 ```bash
 flutter run
 ```
@@ -102,6 +113,7 @@ Select your emulator or device when prompted.
 ## 🔌 Test Connectivity
 
 ### From PC (while backend is running):
+
 ```bash
 # Health check
 curl http://127.0.0.1:8001/health
@@ -111,6 +123,7 @@ curl http://127.0.0.1:8001/health
 ```
 
 ### From Phone (on same Wi-Fi):
+
 1. Find your PC's IP: `ipconfig` (look for IPv4 Address, e.g., `192.168.1.100`)
 2. Open browser: `http://192.168.1.100:8001/health`
 3. Should show the same JSON
@@ -120,6 +133,7 @@ curl http://127.0.0.1:8001/health
 ## ❌ Common Issues & Fixes
 
 ### "ModuleNotFoundError" in backend
+
 ```bash
 # Make sure you're in the venv
 .\.venv\Scripts\Activate.ps1
@@ -129,11 +143,13 @@ pip install -r requirements.txt
 ```
 
 ### "SARVAM_API_KEY not set"
+
 - Check `.env` file exists in `backend_new/sarvam-ai/`
 - Format: `SARVAM_API_KEY=sk_xxxxx` (no quotes)
 - Restart backend
 
 ### Backend port 8001 already in use
+
 ```bash
 # Windows: Kill the process
 netsh -ano | findstr :8001
@@ -144,12 +160,14 @@ uvicorn main:app --host 0.0.0.0 --port 8002 --reload
 ```
 
 ### Flutter can't reach backend
+
 - **Emulator**: Uses `10.0.2.2:8001` (automatic)
 - **Phone**: Ensure phone & PC on same Wi-Fi
   - Edit `lib/features/chat/services/chat_service.dart`
   - Change baseUrl to: `http://<your-pc-ip>:8001`
 
 ### "flutter: command not found"
+
 ```bash
 # Add Flutter to PATH
 # Windows: Set PATH in System Environment Variables
@@ -161,11 +179,13 @@ uvicorn main:app --host 0.0.0.0 --port 8002 --reload
 ## 📱 Running on Android Emulator vs Phone
 
 ### Emulator (easier)
+
 - App automatically routes to `10.0.2.2:8001`
 - No extra config needed
 - Slower performance
 
 ### Physical Phone
+
 1. Ensure same Wi-Fi
 2. Get PC IP: `ipconfig`
 3. Edit `lib/features/chat/services/chat_service.dart`:
@@ -178,15 +198,15 @@ uvicorn main:app --host 0.0.0.0 --port 8002 --reload
 
 ## 🎯 Quick Reference
 
-| Task | Command |
-|------|---------|
-| Clone repo | `git clone https://github.com/DeekshithAI/DemoVersion.git` |
-| Get deps | `flutter pub get` |
-| Start backend | `uvicorn main:app --host 0.0.0.0 --port 8001 --reload` |
-| Start app | `flutter run` |
-| Check backend health | `curl http://127.0.0.1:8001/health` |
-| Clean build | `flutter clean` |
-| Rebuild | `flutter pub get && flutter run` |
+| Task                 | Command                                                    |
+| -------------------- | ---------------------------------------------------------- |
+| Clone repo           | `git clone https://github.com/DeekshithAI/DemoVersion.git` |
+| Get deps             | `flutter pub get`                                          |
+| Start backend        | `uvicorn main:app --host 0.0.0.0 --port 8001 --reload`     |
+| Start app            | `flutter run`                                              |
+| Check backend health | `curl http://127.0.0.1:8001/health`                        |
+| Clean build          | `flutter clean`                                            |
+| Rebuild              | `flutter pub get && flutter run`                           |
 
 ---
 

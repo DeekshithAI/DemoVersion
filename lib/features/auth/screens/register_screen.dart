@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:final_version/features/auth/services/firebase_auth_service.dart';
+import 'package:final_version/features/settings/services/backend_farmer_service.dart';
 import 'package:final_version/core/theme/app_colors.dart';
 import 'package:final_version/core/theme/app_text_styles.dart';
 import 'package:final_version/l10n/app_localizations.dart';
@@ -53,6 +54,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
         await userCredential.user!.updateDisplayName(
           _nameController.text.trim(),
         );
+
+        // Auto-register farmer with backend
+        try {
+          await BackendFarmerService.registerFarmer(
+            name: _nameController.text.trim(),
+            phone: userCredential.user!.phoneNumber ?? '',
+          );
+        } catch (e) {
+          // Silent fail - user can still use the app
+          debugPrint('Failed to register farmer with backend: $e');
+        }
 
         if (mounted) {
           // Navigate to welcome/onboarding after successful registration

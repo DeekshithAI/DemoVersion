@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:final_version/features/auth/services/firebase_auth_service.dart';
+import 'package:final_version/features/settings/services/backend_farmer_service.dart';
 
 class PhoneOtpScreen extends StatefulWidget {
   const PhoneOtpScreen({super.key});
@@ -105,10 +106,25 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
     });
 
     try {
-      await _authService.signInWithOTP(
+      final userCredential = await _authService.signInWithOTP(
         verificationId: _verificationId!,
         smsCode: otp,
       );
+
+      // Auto-register farmer with backend
+      if (userCredential?.user != null) {
+        try {
+          final phone = userCredential!.user!.phoneNumber ?? '';
+          final name =
+              userCredential.user!.displayName ??
+              phone.replaceAll('+91', '').substring(0, 10);
+
+          await BackendFarmerService.registerFarmer(name: name, phone: phone);
+        } catch (e) {
+          // Silent fail - user can still use the app
+          debugPrint('Failed to register farmer with backend: $e');
+        }
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
